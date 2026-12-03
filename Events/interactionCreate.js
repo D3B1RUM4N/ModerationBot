@@ -51,7 +51,15 @@ module.exports = async (client, interaction) => {
     if (interaction.type === Discord.InteractionType.ApplicationCommand) {
         let command = client.commands.get(interaction.commandName);
         if (!command) return console.log(`Commande introuvable: ${interaction.commandName}`);
-        command.run(client, interaction, interaction.options, client.db);
+        // une erreur dans une commande ne doit pas faire planter le bot
+        try {
+            await command.run(client, interaction, interaction.options, client.db);
+        } catch (err) {
+            console.error(`Erreur dans la commande /${interaction.commandName}`, err)
+            const reply = { content: "Une erreur est survenue pendant la commande", ephemeral: true }
+            const send = interaction.deferred || interaction.replied ? interaction.followUp(reply) : interaction.reply(reply)
+            await send.catch(() => {})
+        }
     }
 
     if (interaction.isButton()) {

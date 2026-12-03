@@ -49,6 +49,8 @@ module.exports = {
         const description = args.getString('description') ?? "Crée un ticket"
         const role = args.getRole('role')
         if (!role) return message.reply({ content: "Role invalide", ephemeral: true })
+        if (title.length > 191) return message.reply({ content: "Le titre est trop long (191 caractères maximum)", ephemeral: true })
+        if (description.length > 4096) return message.reply({ content: "La description est trop longue (4096 caractères maximum)", ephemeral: true })
 
         const category = args.getChannel('categorie')
         if (category && category.type !== Discord.ChannelType.GuildCategory) return message.reply({ content: "L'option categorie doit être une catégorie", ephemeral: true })
