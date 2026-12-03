@@ -33,34 +33,42 @@ module.exports = {
         const title = args.getString('titre') ?? "Bienvenu dans le ticket"
         const description = args.getString('description') ?? "Pose ta question ici"
 
-        const ticket = await db.Ticket.findFirst({
+        const ticket = await db.ticket.findFirst({
+            where: {
+                ticketID: ticketID,
+                serverID: message.guild.id
+            }
+        })
+        if (!ticket) return message.reply({ content: "Ticket invalide", ephemeral: true })
+
+        const ticketMessage = await db.ticketMessage.findFirst({
             where: {
                 ticketID: ticketID
             }
         })
-        if (!ticket) return message.reply("Ticket invalide")
 
-        const ticketMessage = await db.TicketMessage.findFirst({
+        // pas de message (ancien ticket) -> on le crée
+        if (!ticketMessage) {
+            await db.ticketMessage.create({
+                data: {
+                    ticketID: ticketID,
+                    title: title,
+                    description: description,
+                }
+            })
+            return message.reply({ content: "Message créé avec succès", ephemeral: true })
+        }
+
+        await db.ticketMessage.update({
             where: {
-                ticketID: ticketID
-            }
-        })
-        if(!ticketMessage) return message.reply("Erreur avec le ticket actuel")
-
-
-        const newTicketMessage = await db.TicketMessage.update({
-            where: {
-                messageID: ticketMessage.messageID,
-                ticketID: ticketID
+                messageID: ticketMessage.messageID
             },
             data: {
-                ticketID: ticketID,
                 title: title,
                 description: description,
             }
         })
-        if(!newTicketMessage) return message.reply("Erreur lors de la création du message")
 
-        return message.reply("Message modifié avec succès")
+        return message.reply({ content: "Message modifié avec succès", ephemeral: true })
     }
 }

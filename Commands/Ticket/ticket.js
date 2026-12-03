@@ -1,4 +1,6 @@
 const Discord = require('discord.js')
+const logs = require('../../Functions/log.js')
+const getOrCreateServer = require('../../Functions/getOrCreateServer')
 
 module.exports = {
     name: "ticket",
@@ -25,25 +27,50 @@ module.exports = {
             description: "Description du ticket",
             required: false,
             autocomplete: false
+        }, {
+            type: "channel",
+            name: "categorie",
+            description: "Catégorie où créer les tickets (par défaut : celle de ce salon)",
+            required: false,
+            autocomplete: false
+        }, {
+            type: "channel",
+            name: "logs",
+            description: "Salon où envoyer les logs et transcripts des tickets",
+            required: false,
+            autocomplete: false
         },
     ],
 
     async run(client, message, args, db) {
+        logs.log(`[${new Date().toISOString()}]\t ${message.user.tag} a utilisé /ticket dans ${message.channel.name}`)
+
         const title = args.getString('titre') ?? "Ouverture d'un ticket"
         const description = args.getString('description') ?? "Crée un ticket"
         const role = args.getRole('role')
-        if (!role) return message.reply("Role invalide")
+        if (!role) return message.reply({ content: "Role invalide", ephemeral: true })
 
-        const ticket = await db.Ticket.create({
+        const category = args.getChannel('categorie')
+        if (category && category.type !== Discord.ChannelType.GuildCategory) return message.reply({ content: "L'option categorie doit être une catégorie", ephemeral: true })
+
+        const logChannel = args.getChannel('logs')
+        if (logChannel && !logChannel.isTextBased()) return message.reply({ content: "Le salon de logs doit être un salon textuel", ephemeral: true })
+
+        await getOrCreateServer(client, message)
+
+        const ticket = await db.ticket.create({
             data: {
                 serverID: message.guild.id.toString(),
                 title: title,
                 description: description,
                 roleID: role.id,
+                channelID: message.channel.id,
+                categoryID: category?.id ?? null,
+                logChannelID: logChannel?.id ?? null
             },
         })
 
-        const ticketMessage = await db.TicketMessage.create({
+        await db.ticketMessage.create({
             data: {
                 title: "Bienvenu dans le ticket",
                 description: "Pose ta question ici",
@@ -61,12 +88,12 @@ module.exports = {
 
         const btn = new Discord.ActionRowBuilder().addComponents(new Discord.ButtonBuilder()
             .setCustomId("ticket-" + ticket.ticketID)
-            .setLabel("Crée un ticket")
+            .setLabel("Créer un ticket")
             .setStyle(Discord.ButtonStyle.Primary)
             .setEmoji("🎫"))
-        
-        
-        await message.reply({ content: `Ticket cree avec succes, role support : ${role.name}`, ephemeral: true })
+
+
+        await message.reply({ content: `Ticket créé avec succès (ID : \`${ticket.ticketID}\`), role support : ${role.name}`, ephemeral: true })
         let messageTicket = await message.channel.send({ embeds: [Embed], components: [btn] })
 
         await db.ticket.update({

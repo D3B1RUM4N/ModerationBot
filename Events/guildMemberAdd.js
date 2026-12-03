@@ -1,6 +1,21 @@
 const Discord = require('discord.js')
+const { sendModLog } = require('../Functions/modLog')
+const handleAntiRaid = require('../Functions/handleAntiRaid')
 
 module.exports = async (client, member) => {
+    // anti-raid (membre kick -> on s'arrête là)
+    if (await handleAntiRaid(client, member)) return
+
+    // log d'arrivée
+    const ageDays = Math.floor((Date.now() - member.user.createdTimestamp) / 86400000)
+    let LogEmbed = new Discord.EmbedBuilder()
+        .setColor("#00FF00")
+        .setTitle("📥 Arrivée")
+        .setThumbnail(member.user.displayAvatarURL())
+        .setDescription(`**Membre :** ${member} (\`${member.id}\`)\n**Compte créé :** <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>${ageDays < 7 ? " ⚠️ compte récent" : ""}\n**Membres :** \`${member.guild.memberCount}\``)
+        .setTimestamp()
+    await sendModLog(client, member.guild, LogEmbed)
+
     const channel = await fetchChannel(client, member);
     const role = await fetchRole(client, member);
 

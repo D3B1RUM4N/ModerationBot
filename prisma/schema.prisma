@@ -22,13 +22,18 @@ model Server {
   Role       Role[]
   Welcome    Welcome[]
   enable_xp  Boolean      @default(true)
+  boosterRoleID String? // rôle donné automatiquement aux boosters
   Experience Experience[]
   Ticket     Ticket[]
+  TicketChannel TicketChannel[]
 
   WorkTime             WorkTime[]
   banChannels          BanChannel[]
   scheduledEvents      ScheduledEvent[]
   ServerBirthdayConfig ServerBirthdayConfig?
+  ModConfig            ModConfig?
+  Sanction             Sanction[]
+  WarnSanction         WarnSanction[]
 }
 
 model Welcome {
@@ -70,9 +75,31 @@ model Ticket {
   description     String
   roleID          String
   messageID       String?
+  channelID       String? // salon où est envoyé le panneau
+  categoryID      String? // catégorie où sont créés les tickets
+  logChannelID    String? // salon où sont envoyés les logs / transcripts
+  counter         Int             @default(0) // numéro du dernier ticket ouvert
   TicketMessageID Int?
   messages        TicketMessage[]
+  TicketChannel   TicketChannel[]
   server          Server          @relation(fields: [serverID], references: [serverID], onDelete: Cascade)
+}
+
+// Un ticket ouvert par un membre (un salon)
+model TicketChannel {
+  channelID String    @id
+  ticketID  Int
+  serverID  String
+  userID    String
+  number    Int
+  claimedBy String?
+  closed    Boolean   @default(false)
+  closedBy  String?
+  reason    String?
+  dateOpen  DateTime  @default(now())
+  dateClose DateTime?
+  ticket    Ticket    @relation(fields: [ticketID], references: [ticketID], onDelete: Cascade)
+  server    Server    @relation(fields: [serverID], references: [serverID], onDelete: Cascade)
 }
 
 model TicketMessage {
@@ -138,4 +165,53 @@ model UserBirthday {
   userID String @id
   day    Int // Jour (1 - 31)
   month  Int // Mois (1 - 12)
+}
+
+// Table 1:1 liée à Server (Configuration de la modération)
+model ModConfig {
+  serverID          String  @id
+  logChannelID      String? // salon des logs de modération
+  antiSpam          Boolean @default(false)
+  spamMessages      Int     @default(5) // X messages...
+  spamSeconds       Int     @default(5) // ...en Y secondes
+  spamMuteTime      Int     @default(600) // durée du mute en secondes
+  antiInvite        Boolean @default(false)
+  antiLink          Boolean @default(false)
+  maxMentions       Int     @default(0) // 0 = désactivé
+  bannedWords       String? @db.Text // séparés par des virgules
+  whitelistRoles    String? @db.Text // IDs séparés par des virgules
+  whitelistChannels String? @db.Text // IDs séparés par des virgules
+  antiRaid          Boolean @default(false)
+  raidJoins         Int     @default(10) // X arrivées...
+  raidSeconds       Int     @default(10) // ...en Y secondes
+  minAccountAge     Int     @default(0) // âge minimum du compte en jours, 0 = désactivé
+  verifyRoleID      String? // rôle donné après la vérification
+  server            Server  @relation(fields: [serverID], references: [serverID], onDelete: Cascade)
+}
+
+// Historique des sanctions (hors warns, qui restent dans WarnList)
+model Sanction {
+  sanctionID   Int       @id @default(autoincrement())
+  serverID     String
+  userID       String
+  authorID     String
+  type         String // ban, tempban, kick, mute, unmute, unban
+  reason       String?   @db.Text
+  duration     Int? // en secondes
+  dateSanction DateTime  @default(now())
+  dateEnd      DateTime?
+  active       Boolean   @default(true) // pour les tempban
+  server       Server    @relation(fields: [serverID], references: [serverID], onDelete: Cascade)
+}
+
+// Sanction automatique quand un membre atteint X warns
+model WarnSanction {
+  warnSanctionID Int    @id @default(autoincrement())
+  serverID       String
+  warnCount      Int
+  action         String // mute, kick, ban
+  duration       Int? // en secondes (mute)
+  server         Server @relation(fields: [serverID], references: [serverID], onDelete: Cascade)
+
+  @@unique([serverID, warnCount])
 }

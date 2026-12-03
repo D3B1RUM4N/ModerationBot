@@ -7,6 +7,7 @@ const logs = require('../Functions/log')
 
 const { initScheduler } = require('../Functions/eventScheduler.js');
 const { initBirthdayScheduler } = require('../Functions/birthdayScheduler.js');
+const { initTempbanScheduler } = require('../Functions/tempbanScheduler.js');
 
 
 module.exports = async client => {
@@ -28,6 +29,8 @@ module.exports = async client => {
     initScheduler(client, client.db);
     // Dans ton module.exports (ready event) :
     initBirthdayScheduler(client, client.db);
+    // fin des tempban
+    initTempbanScheduler(client, client.db);
 
 
     console.log(`${client.user.tag} est bien en ligne !`)

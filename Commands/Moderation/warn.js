@@ -1,4 +1,7 @@
 const Discord = require('discord.js')
+const getOrCreateServer = require('../../Functions/getOrCreateServer')
+const handleWarnSanction = require('../../Functions/handleWarnSanction')
+const { sendSanctionLog } = require('../../Functions/modLog')
 
 
 module.exports = {
@@ -40,20 +43,27 @@ module.exports = {
 
         try { await user.send(`${message.user.tag} vous a warm sur le serveur ${message.guild.name} pour la raison suivante : \`${reason}\``) } catch (err) { }
 
-        await message.reply(`vous avez warn ${user.tag} pour la raison suivante : \`${reason}\``)
 
         //let id = await client.function.createID("WARN")
 
         //db.run(`INSERT INTO warns (serverID, userID, authorID, warnID, reason, date) VALUES (?, ?, ?, ?, ?, ?)`, [message.guild.id, user.id, message.user.id, id, reason.replace(/'/g, "\\'"), Date.now()])
-        const warn = await db.WarnList.create({
+        await getOrCreateServer(client, message)
+        const warn = await db.warnList.create({
             data: {
                 serverID: message.guild.id,
                 userID: user.id,
                 authorID: message.user.id,
-                reason: reason.replace(/'/g, "\\'"),
+                reason: reason,
                 dateWarn: new Date(),
             },
         });
+
+        await sendSanctionLog(client, message.guild, { userID: user.id, authorID: message.user.id, type: "warn", reason: `${reason} (warn n°${warn.warnID})` })
+
+        // sanction automatique selon le nombre de warns
+        const autoSanction = await handleWarnSanction(client, message.guild, user)
+
+        await message.reply(`vous avez warn ${user.tag} pour la raison suivante : \`${reason}\`${autoSanction ? `\nSanction automatique : \`${autoSanction}\`` : ""}`)
     }
 
 
