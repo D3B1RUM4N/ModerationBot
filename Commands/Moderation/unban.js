@@ -1,8 +1,9 @@
 const Discord = require('discord.js')
+const { addSanction } = require('../../Functions/modLog')
 
 module.exports = {
     name : "unban",
-    description : "Ban un utilisateur",
+    description : "Unban un utilisateur",
     permission : Discord.PermissionFlagsBits.BanMembers, 
     dm : false,
     category : "Moderation",
@@ -38,6 +39,13 @@ module.exports = {
             await message.reply(`${message.user} a débannis ${user.tag} pour la raison suivante :\n \`\`\`${reason}\`\`\` `)
 
             await message.guild.bans.remove(user.id, {reason : reason})
+
+            // fin d'un éventuel tempban
+            await client.db.sanction.updateMany({
+                where: { serverID: message.guild.id, userID: user.id, type: "tempban", active: true },
+                data: { active: false }
+            })
+            await addSanction(client, message.guild, { userID: user.id, authorID: message.user.id, type: "unban", reason: reason })
 
         }catch(err){
             console.log("membre invalide ==> catch")

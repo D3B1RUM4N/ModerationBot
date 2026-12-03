@@ -1,5 +1,6 @@
 const Discord = require('discord.js')
 const ms = require('ms')
+const { addSanction } = require('../../Functions/modLog')
 
 module.exports = {
     name: "mute",
@@ -55,6 +56,7 @@ module.exports = {
 
         await message.reply(`${message.user} a mute ${user.tag} pour la raison suivante :\n \`\`\`${reason}\`\`\` `)
         await member.timeout(ms(time), reason)
+        await addSanction(client, message.guild, { userID: user.id, authorID: message.user.id, type: "mute", reason: reason, duration: Math.floor(ms(time) / 1000) })
 
     }
 }

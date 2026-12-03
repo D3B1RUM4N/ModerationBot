@@ -23,26 +23,24 @@ module.exports = {
         let user = args.getUser('membre')
         if (!user) return message.reply("Membre invalide")
 
-        let member = message.guild.members.cache.get(user.id)
-        if (!member) return message.reply("Membre invalide")
-
-        const warnliste = db.warnlist.findall({
+        const warnliste = await db.warnList.findMany({
             where : {
                 serverID: message.guild.id,
                 userID: user.id
-            }
+            },
+            orderBy: { dateWarn: "desc" }
         })
-        if (!warnliste) return message.reply("Ce membre n'a pas de warn")
+        if (warnliste.length === 0) return message.reply("Ce membre n'a pas de warn")
 
-        let embed = new Discord.MessageEmbed()
+        let embed = new Discord.EmbedBuilder()
             .setTitle(`Liste des warns de ${user.tag}`)
             .setColor(client.color)
             .setTimestamp()
-            .setFooter(client.user.tag, client.user.displayAvatarURL())
+            .setFooter({ text: client.user.tag, iconURL: client.user.displayAvatarURL() })
             .setThumbnail(user.displayAvatarURL())
-            .setDescription(`Ce membre a été warn ${warnliste.length} fois`)
-        for (let warn of warnliste) {
-            embed.addField(`Warn ID : ${warn.warnID}`, `Raison : ${warn.reason}\nWarn le : ${warn.date}`)
+            .setDescription(`Ce membre a été warn ${warnliste.length} fois${warnliste.length > 25 ? " (25 plus récents)" : ""}`)
+        for (let warn of warnliste.slice(0, 25)) {
+            embed.addFields({ name: `Warn ID : ${warn.warnID}`, value: `Raison : ${warn.reason ?? "Aucune raison fournie"}\nPar : <@${warn.authorID}>\nWarn le : <t:${Math.floor(warn.dateWarn.getTime() / 1000)}:f>` })
         }
         message.reply({ embeds: [embed] })
     }

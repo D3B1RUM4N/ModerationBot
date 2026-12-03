@@ -1,5 +1,6 @@
 const Discord = require('discord.js')
 const logs = require('../../Functions/log')
+const { addSanction } = require('../../Functions/modLog')
 
 module.exports = {
     name: "ban",
@@ -49,6 +50,7 @@ module.exports = {
 
             await message.reply(`${message.user} a bannis ${user.tag} pour la raison suivante :\n \`\`\`${reason}\`\`\` `)
             await message.guild.bans.create(user.id, { reason: reason })
+            await addSanction(client, message.guild, { userID: user.id, authorID: message.user.id, type: "ban", reason: reason })
         } catch (err) {
             console.log("membre invalide ==> catch")
             logs.log("membre invalide ==> catch")

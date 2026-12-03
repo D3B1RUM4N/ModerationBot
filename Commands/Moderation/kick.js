@@ -1,5 +1,6 @@
 const Discord = require('discord.js')
 const logs = require('../../Functions/log.js')
+const { addSanction } = require('../../Functions/modLog')
 
 module.exports = {
     name: "kick",
@@ -37,7 +38,7 @@ module.exports = {
 
         if (message.user.id === user.id) return message.reply("Essaie pas de t'auto-kick")
         if ((await message.guild.fetchOwner()).id === user.id) return message.reply("Tu ne peux pas kick le propriétaire du serveur")
-        if (!member?.bannable) return message.reply("Je ne peux pas kick ce membre")
+        if (!member?.kickable) return message.reply("Je ne peux pas kick ce membre")
         if (member && message.member.roles.highest.comparePositionTo(member.roles.highest) <= 0) return message.reply("Tu ne peux pas kick ce membre")
         if ((await message.guild.bans.fetch()).get(user.id)) return message.reply("Ce membre est déjà kick")
 
@@ -45,6 +46,7 @@ module.exports = {
 
         await message.reply(`${message.user} a kick ${user.tag} pour la raison suivante :\n \`\`\`${reason}\`\`\` `)
         await member.kick(reason)
+        await addSanction(client, message.guild, { userID: user.id, authorID: message.user.id, type: "kick", reason: reason })
 
 
     }

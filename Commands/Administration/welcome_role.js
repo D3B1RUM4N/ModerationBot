@@ -29,31 +29,12 @@ module.exports = {
         }
 
 
-        const serverRole = await db.role.findUnique({
-            where: {
-                serverID: message.guild.id.toString(),
-                roleID: role.id.toString()
-            }
-        });
-
-        if (!serverRole) {
-            await db.role.create({
-                data: {
-                    roleID: role.id,
-                    serverID: message.guild.id.toString()
-                }
-            });
-        } else {
-            await db.role.update({
-                where: {
-                    serverID: message.guild.id.toString(),
-                    roleID: role.id.toString()
-                },
-                data: {
-                    roleID: role.id
-                }
-            })
-        }
+        // un seul rôle automatique par serveur : le nouveau remplace l'ancien
+        const serverID = message.guild.id.toString()
+        await db.$transaction([
+            db.role.deleteMany({ where: { serverID: serverID } }),
+            db.role.create({ data: { roleID: role.id, serverID: serverID } })
+        ])
         await message.reply(`Role automatique sur @${role.name}`)
     }
 }

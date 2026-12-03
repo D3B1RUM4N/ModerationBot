@@ -1,9 +1,10 @@
 const Discord = require('discord.js')
 const ms = require('ms')
+const { addSanction } = require('../../Functions/modLog')
 
 module.exports = {
     name: "unmute",
-    description: "mute un membre",
+    description: "unmute un membre",
     permission : Discord.PermissionFlagsBits.ModerateMembers,
     dm : false,
     category : "Moderation",
@@ -44,6 +45,7 @@ module.exports = {
 
         await message.reply(`${message.user} a unmute ${user.tag} pour la raison suivante :\n \`\`\`${reason}\`\`\` `)
         await member.timeout(null, reason)
+        await addSanction(client, message.guild, { userID: user.id, authorID: message.user.id, type: "unmute", reason: reason })
 
     }
 }
