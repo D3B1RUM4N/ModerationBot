@@ -32,6 +32,8 @@ module.exports = {
         const ticketID = args.getNumber('ticket')
         const title = args.getString('titre') ?? "Bienvenu dans le ticket"
         const description = args.getString('description') ?? "Pose ta question ici"
+        if (title.length > 191) return message.reply({ content: "Le titre est trop long (191 caractères maximum)", ephemeral: true })
+        if (description.length > 4096) return message.reply({ content: "La description est trop longue (4096 caractères maximum)", ephemeral: true })
 
         const ticket = await db.ticket.findFirst({
             where: {
